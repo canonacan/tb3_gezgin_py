@@ -10,7 +10,7 @@ Bu çalışmada öncelikle TurtleBot3 simülasyonu Gazebo ortamında başlatılm
 
 Oluşturulan harita kaydedildikten sonra ROS 2 Python paketi geliştirilmiştir. Hedef noktalarının koordinatları YAML dosyasında tanımlanmış ve robotun bu noktalara sırasıyla gitmesi sağlanmıştır.
 
-Her hedef noktasına ulaşıldığında navigasyon sonucu terminal üzerinden raporlanmaktadır.
+Her hedef noktasına ulaşıldığında navigasyon sonucu terminal üzerinden raporlanmaktadır. Ayrıca görev sonunda başarılı ve başarısız hedeflerin sayısı gösterilmektedir.
 
 ## Kullanılan Teknolojiler
 
@@ -52,16 +52,22 @@ tb3_gezgin_py/
 
 ## 1. Projeyi İndirme
 
-Projeyi bilgisayarınıza klonlamak için terminali açın:
+Öncelikle ROS 2 workspace oluşturun:
+
+```bash
+mkdir -p ~/robotik/ros2_ws/src
+```
+
+Workspace'in `src` klasörüne geçin:
+
+```bash
+cd ~/robotik/ros2_ws/src
+```
+
+Projeyi GitHub üzerinden klonlayın:
 
 ```bash
 git clone https://github.com/canonacan/tb3_gezgin_py.git
-```
-
-Proje klasörüne geçin:
-
-```bash
-cd tb3_gezgin_py
 ```
 
 ## 2. Gerekli Bağımlılıklar
@@ -78,7 +84,9 @@ Gerekli paketleri kurun:
 
 ```bash
 sudo apt update
-sudo apt install ros-humble-nav2-simple-commander \
+
+sudo apt install \
+ros-humble-nav2-simple-commander \
 ros-humble-geometry-msgs \
 ros-humble-turtlebot3-gazebo \
 ros-humble-turtlebot3-navigation2 \
@@ -91,7 +99,40 @@ TurtleBot3 modelini seçin:
 export TURTLEBOT3_MODEL=burger
 ```
 
-## 3. Gazebo Simülasyonunu Başlatma
+## 3. Paketi Derleme
+
+Workspace dizinine geçin:
+
+```bash
+cd ~/robotik/ros2_ws
+```
+
+ROS 2 ortamını yükleyin:
+
+```bash
+source /opt/ros/humble/setup.bash
+```
+
+Paketi derleyin:
+
+```bash
+colcon build --packages-select tb3_gezgin_py
+```
+
+Derleme tamamlandıktan sonra workspace ortamını yükleyin:
+
+```bash
+source install/setup.bash
+```
+
+## 4. Gazebo Simülasyonunu Başlatma
+
+Yeni bir terminal açın ve ROS 2 ortamını yükleyin:
+
+```bash
+source /opt/ros/humble/setup.bash
+export TURTLEBOT3_MODEL=burger
+```
 
 TurtleBot3 World simülasyonunu başlatın:
 
@@ -99,7 +140,7 @@ TurtleBot3 World simülasyonunu başlatın:
 ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
 ```
 
-## 4. SLAM ile Harita Oluşturma
+## 5. SLAM ile Harita Oluşturma
 
 Yeni bir terminal açarak ROS 2 ortamını yükleyin ve Cartographer SLAM sistemini başlatın:
 
@@ -122,7 +163,7 @@ Oluşturulan `map.pgm` ve `map.yaml` dosyalarını projenin `maps/` klasörüne 
 
 > Bu projede harita önceden oluşturulmuş ve depo içerisinde paylaşılmıştır. Mevcut haritayı kullanmak için tekrar SLAM çalıştırmanız gerekmez.
 
-## 5. Hedef Noktalarının Tanımlanması
+## 6. Hedef Noktalarının Tanımlanması
 
 Robotun ziyaret edeceği beş hedef noktası `config/waypoints.yaml` dosyasında tanımlanmıştır.
 
@@ -138,58 +179,34 @@ gezgin_node:
 
 Koordinatlar metre cinsindendir ve `map` referans çerçevesinde tanımlanmıştır.
 
-## 6. Nav2 ve RViz2'yi Başlatma
+Her hedef noktası üç değer içerir:
 
-Gazebo simülasyonu çalışırken yeni bir terminal açın:
+- `x`: Hedefin yatay konumu.
+- `y`: Hedefin dikey konumu.
+- `yaw`: Robotun hedefteki yönelimi (radyan).
+
+## 7. Nav2 ve RViz2'yi Başlatma
+
+Gazebo simülasyonu çalışırken yeni bir terminal açın.
+
+ROS 2 ve workspace ortamını yükleyin:
 
 ```bash
 source /opt/ros/humble/setup.bash
-export TURTLEBOT3_MODEL=burger
+source ~/robotik/ros2_ws/install/setup.bash
 
+export TURTLEBOT3_MODEL=burger
+```
+
+Nav2 sistemini, proje içerisinde bulunan harita ile başlatın:
+
+```bash
 ros2 launch turtlebot3_navigation2 navigation2.launch.py \
 use_sim_time:=True \
-map:=$HOME/map.yaml
+map:=$(ros2 pkg prefix tb3_gezgin_py)/share/tb3_gezgin_py/maps/map.yaml
 ```
 
 RViz2 üzerinde robotun başlangıç konumunu **2D Pose Estimate** aracıyla belirleyin.
-
-Harita dosyaları depo içerisindeki `maps/` klasöründe bulunduğundan, farklı bir bilgisayarda çalıştırırken Nav2 komutundaki harita yolunu proje konumuna göre düzenleyin. Örneğin:
-
-```bash
-map:=$HOME/tb3_gezgin_py/maps/map.yaml
-```
-
-Bu örnekte projenin ev dizini altında bulunduğu varsayılmıştır.
-
-## 7. Paketi Derleme
-
-Projeyi ROS 2 workspace'inizin `src` klasörüne yerleştirin.
-
-Örneğin:
-
-```bash
-mkdir -p ~/robotik/ros2_ws/src
-cp -r ~/tb3_gezgin_py ~/robotik/ros2_ws/src/
-```
-
-Workspace dizinine geçin:
-
-```bash
-cd ~/robotik/ros2_ws
-```
-
-ROS 2 ortamını yükleyin ve paketi derleyin:
-
-```bash
-source /opt/ros/humble/setup.bash
-colcon build --packages-select tb3_gezgin_py
-```
-
-Derleme tamamlandıktan sonra:
-
-```bash
-source install/setup.bash
-```
 
 ## 8. Otonom Navigasyonu Çalıştırma
 
@@ -200,14 +217,18 @@ cd ~/robotik/ros2_ws
 
 source /opt/ros/humble/setup.bash
 source install/setup.bash
+```
 
+Otonom navigasyon düğümünü çalıştırın:
+
+```bash
 ros2 run tb3_gezgin_py gezgin --ros-args \
 --params-file src/tb3_gezgin_py/config/waypoints.yaml
 ```
 
 Python düğümü `BasicNavigator` aracılığıyla hedef noktalarını sırayla navigasyon sistemine gönderir.
 
-Robot her hedefe ulaştığında navigasyon sonucu terminale yazdırılır.
+Robotun hedef noktalarına ulaşma durumu terminal üzerinden takip edilir.
 
 ## 9. Test Sonuçları
 
@@ -220,6 +241,7 @@ Test sonucunda:
 - YAML dosyasında tanımlanan beş hedef noktası sırasıyla gönderilmiştir.
 - Robot beş hedef noktasının tamamına başarıyla ulaşmıştır.
 - Her hedef için başarı mesajı terminale yazdırılmıştır.
+- Görev sonunda genel sonuç raporu oluşturulmuştur.
 
 **Test sonucu: 5/5 hedef başarılı.**
 
@@ -238,4 +260,3 @@ Projenin geliştirme ve test aşamalarına ait ekran görüntüleri `ekran_gorun
 **Muhammed Can Önaçan**
 
 Konya Teknik Üniversitesi – Yazılım Mühendisliği
-
